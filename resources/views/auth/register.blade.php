@@ -1,64 +1,61 @@
 <x-layouts.auth>
-    <div class="container py-5">
-    <div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-    <div class="card shadow-lg rounded-4 p-4 p-md-5">
-    <h2 class="fw-bolder text-dark mb-4 border-bottom pb-3 text-center">Create Account</h2>
+    <div>
+        <h3 class="fw-bold mb-1">Create account</h3>
+        <p class="text-muted small mb-4">Register to start contributing and applying for loans.</p>
 
-                    <!-- Display Validation Errors -->
-                    @if ($errors->any())
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
+        @if ($errors->any())
+            <div class="alert alert-danger small">
+                <ul class="mb-0 ps-3">
+                    @foreach ($errors->all() as $error) <li>{{ $error }}</li> @endforeach
+                </ul>
+            </div>
+        @endif
 
-                    <form method="POST" action="{{ route('register') }}">
-                        @csrf
+        <form method="POST" action="{{ route('register') }}">
+            @csrf
 
-                        <!-- Name -->
-                        <div class="mb-3">
-                            <label for="name" class="form-label fw-semibold">Full Name</label>
-                            <input id="name" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name" class="form-control form-control-lg">
-                        </div>
-
-                        <!-- Email Address -->
-                        <div class="mb-3">
-                            <label for="email" class="form-label fw-semibold">Email Address</label>
-                            <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" class="form-control form-control-lg">
-                        </div>
-
-                        <!-- Password -->
-                        <div class="mb-3">
-                            <label for="password" class="form-label fw-semibold">Password</label>
-                            <input id="password" type="password" name="password" required autocomplete="new-password" class="form-control form-control-lg">
-                        </div>
-
-                        <!-- Confirm Password -->
-                        <div class="mb-4">
-                            <label for="password_confirmation" class="form-label fw-semibold">Confirm Password</label>
-                            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" class="form-control form-control-lg">
-                        </div>
-
-                        <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary btn-lg fw-bold">
-                                Register
-                            </button>
-                        </div>
-
-                        <div class="mt-4 text-center">
-                            <a class="text-sm text-muted" href="{{ route('login') }}">
-                                Already have an account?
-                            </a>
-                        </div>
-                    </form>
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">Full name</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-person text-muted"></i></span>
+                    <input type="text" name="name" value="{{ old('name') }}" required autofocus class="form-control" placeholder="Your name">
                 </div>
             </div>
-        </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">Email</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-envelope text-muted"></i></span>
+                    <input type="email" name="email" value="{{ old('email') }}" required class="form-control" placeholder="you@example.com">
+                </div>
+            </div>
+
+            <div class="row g-2">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold small">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>
+                        <input type="password" name="password" required class="form-control" placeholder="••••••••">
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold small">Confirm</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-lock-fill text-muted"></i></span>
+                        <input type="password" name="password_confirmation" required class="form-control" placeholder="••••••••">
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid mt-2 mb-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-person-plus-fill me-1"></i> Create Account
+                </button>
+            </div>
+
+            <div class="text-center small text-muted">
+                Already have an account? <a class="text-decoration-none fw-semibold" href="{{ route('login') }}">Sign in</a>
+            </div>
+        </form>
     </div>
-
-
-    </x-layouts.auth>
+</x-layouts.auth>
