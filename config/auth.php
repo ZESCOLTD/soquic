@@ -4,6 +4,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | PHRIS employee verification
+    |--------------------------------------------------------------------------
+    | When enabled, user registration requires a valid employee number that
+    | exists in the company HRIS view (ipa_phris_view) with the active status
+    | code below. Disabled by default so local/dev/test work without Oracle.
+    */
+    'phris' => [
+        'enabled'       => env('PHRIS_VERIFICATION', false),
+        'active_status' => env('PHRIS_ACTIVE_STATUS', 'ACT'),
+        'strip_email'   => env('PHRIS_STRIP_EMAIL', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication Defaults
     |--------------------------------------------------------------------------
     |

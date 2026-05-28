@@ -35,6 +35,7 @@ class SmokeTest extends TestCase
             'loans.dashboard',
             'loans.contribute',
             'loans.apply',
+            'loans.buyout',
             'loans.my',
             'loans.repay',
             'profile',

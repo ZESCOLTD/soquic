@@ -21,6 +21,7 @@ class FundOverview extends Component
             'active_loans' => Loan::whereIn('status', ['active', 'disbursed'])->count(),
             'pending_loans' => Loan::where('status', 'pending')->count(),
             'approved_loans' => Loan::where('status', 'approved')->count(),
+            'queued_loans' => Loan::where('status', 'queued')->count(),
             'closed_loans' => Loan::where('status', 'closed')->count(),
         ];
 

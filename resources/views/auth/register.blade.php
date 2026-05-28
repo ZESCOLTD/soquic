@@ -1,7 +1,14 @@
 <x-layouts.auth>
+    @php($phris = config('auth.phris.enabled'))
     <div>
         <h3 class="fw-bold mb-1">Create account</h3>
-        <p class="text-muted small mb-4">Register to start contributing and applying for loans.</p>
+        <p class="text-muted small mb-4">
+            @if ($phris)
+                Register with your company employee number. We'll pull your details from PHRIS.
+            @else
+                Register to start contributing and applying for loans.
+            @endif
+        </p>
 
         @if ($errors->any())
             <div class="alert alert-danger small">
@@ -14,21 +21,32 @@
         <form method="POST" action="{{ route('register') }}">
             @csrf
 
-            <div class="mb-3">
-                <label class="form-label fw-semibold small">Full name</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-person text-muted"></i></span>
-                    <input type="text" name="name" value="{{ old('name') }}" required autofocus class="form-control" placeholder="Your name">
+            @if ($phris)
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Employee number</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-person-badge text-muted"></i></span>
+                        <input type="text" name="employee_no" value="{{ old('employee_no') }}" required autofocus class="form-control" placeholder="e.g. 70123">
+                    </div>
+                    <div class="form-text small">Your name and company email will be pulled automatically.</div>
                 </div>
-            </div>
+            @else
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Full name</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-person text-muted"></i></span>
+                        <input type="text" name="name" value="{{ old('name') }}" required autofocus class="form-control" placeholder="Your name">
+                    </div>
+                </div>
 
-            <div class="mb-3">
-                <label class="form-label fw-semibold small">Email</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-envelope text-muted"></i></span>
-                    <input type="email" name="email" value="{{ old('email') }}" required class="form-control" placeholder="you@example.com">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Email</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-envelope text-muted"></i></span>
+                        <input type="email" name="email" value="{{ old('email') }}" required class="form-control" placeholder="you@example.com">
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <div class="row g-2">
                 <div class="col-md-6 mb-3">

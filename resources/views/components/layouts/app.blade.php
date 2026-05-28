@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'So Quic') }} · Loan Management</title>
+    <title>{{ config('app.name', 'Staff Loan Portal') }} · Loan Management</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -132,11 +132,12 @@
     @php
         $u = auth()->user();
         $navItems = [
-            ['route' => 'loans.dashboard', 'label' => 'Dashboard', 'icon' => 'bi-grid-1x2-fill'],
-            ['route' => 'loans.contribute', 'label' => 'Contribute', 'icon' => 'bi-piggy-bank-fill'],
-            ['route' => 'loans.apply', 'label' => 'Apply for Loan', 'icon' => 'bi-file-earmark-plus'],
-            ['route' => 'loans.my', 'label' => 'My Loans', 'icon' => 'bi-wallet2'],
-            ['route' => 'loans.repay', 'label' => 'Repay', 'icon' => 'bi-cash-coin'],
+            ['route' => 'loans.dashboard', 'label' => 'Dashboard', 'icon' => 'bi-grid-1x2-fill', 'tour' => 'nav-dashboard'],
+            ['route' => 'loans.contribute', 'label' => 'Contribute', 'icon' => 'bi-piggy-bank-fill', 'tour' => 'nav-contribute'],
+            ['route' => 'loans.apply', 'label' => 'Apply for Loan', 'icon' => 'bi-file-earmark-plus', 'tour' => 'nav-apply'],
+            ['route' => 'loans.buyout', 'label' => 'Buy Out Bank Loan', 'icon' => 'bi-bank2', 'tour' => 'nav-buyout'],
+            ['route' => 'loans.my', 'label' => 'My Loans', 'icon' => 'bi-wallet2', 'tour' => 'nav-my'],
+            ['route' => 'loans.repay', 'label' => 'Repay', 'icon' => 'bi-cash-coin', 'tour' => 'nav-repay'],
         ];
         $adminItems = [
             ['route' => 'loans.admin.fund', 'label' => 'Fund Overview', 'icon' => 'bi-bank2'],
@@ -151,9 +152,9 @@
         <!-- Desktop Sidebar -->
         <aside class="sq-sidebar">
             <a href="{{ url('/') }}" class="sq-brand">
-                <span class="logo">SQ</span>
+                <span class="logo">SLP</span>
                 <span>
-                    <h5>So Quic</h5>
+                    <h5>Staff Loan Portal</h5>
                     <small>Loan Mgmt</small>
                 </span>
             </a>
@@ -174,6 +175,7 @@
                 @foreach ($navItems as $item)
                     <li class="nav-item">
                         <a href="{{ route($item['route']) }}"
+                           @if(!empty($item['tour'])) data-tour="{{ $item['tour'] }}" @endif
                            class="nav-link {{ request()->routeIs($item['route']) || ($item['route']==='loans.dashboard' && request()->routeIs('home')) ? 'active' : '' }}">
                             <i class="bi {{ $item['icon'] }}"></i> {{ $item['label'] }}
                         </a>
@@ -212,7 +214,7 @@
         <!-- Mobile offcanvas -->
         <div class="offcanvas offcanvas-start text-bg-dark d-lg-none" tabindex="-1" id="mobileNav">
             <div class="offcanvas-header">
-                <h5 class="offcanvas-title">So Quic</h5>
+                <h5 class="offcanvas-title">Staff Loan Portal</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
             </div>
             <div class="offcanvas-body">
@@ -256,8 +258,11 @@
                         <span class="text-dark">{{ ucwords(str_replace(['loans.', 'admin.', '.', '-'], ['', 'Admin ', ' ', ' '], request()->route()->getName())) }}</span>
                     @endif
                 </div>
-                <div class="ms-auto small text-muted d-none d-md-block">
-                    <i class="bi bi-calendar3"></i> {{ now()->format('D, M j Y') }}
+                <div class="ms-auto small text-muted d-none d-md-block d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm sq-tour-btn" data-tour="tour-replay" onclick="window.startTour && window.startTour(true)">
+                        <i class="bi bi-compass me-1"></i> Take a tour
+                    </button>
+                    <span><i class="bi bi-calendar3"></i> {{ now()->format('D, M j Y') }}</span>
                 </div>
             </header>
             @endauth
@@ -286,6 +291,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    @auth
+        @include('partials.onboarding-tour')
+    @endauth
 
     @livewireScripts
 </body>

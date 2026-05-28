@@ -35,6 +35,15 @@ class HelpTipSeeder extends Seeder
                 'variant' => 'warning',
             ],
             [
+                'page' => 'loans.buyout',
+                'title' => 'Move your bank loan to the staff fund',
+                'body' => "If you already owe a bank, we can pay them off and you'll repay the staff fund instead — "
+                    . "usually at a much lower rate. The interest you would have paid the bank stays inside the "
+                    . "company pool, which means more cash for future staff loans. Upload your latest bank settlement "
+                    . "quotation so admin can verify the payoff figure.",
+                'variant' => 'success',
+            ],
+            [
                 'page' => 'loans.my',
                 'title' => 'Reading your schedule',
                 'body' => "Click \"View schedule\" to see every installment. Payments are applied to the oldest due "

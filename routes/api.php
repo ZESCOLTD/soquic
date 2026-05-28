@@ -25,6 +25,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/loans', [LoanController::class, 'index']);
     Route::get('/loans/{loan}', [LoanController::class, 'show']);
     Route::post('/loans', [LoanController::class, 'store']);
+    Route::post('/loans/buyout', [LoanController::class, 'buyout']);
     Route::post('/loans/{loan}/repayments', [LoanController::class, 'repay']);
 
     // Admin
@@ -35,5 +36,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/loans/{loan}/approve', [AdminLoanController::class, 'approve']);
         Route::post('/loans/{loan}/reject', [AdminLoanController::class, 'reject']);
         Route::post('/loans/{loan}/disburse', [AdminLoanController::class, 'disburse']);
+        Route::post('/queue/process', [AdminLoanController::class, 'processQueue']);
     });
 });

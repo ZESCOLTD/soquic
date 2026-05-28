@@ -3,6 +3,7 @@
         <x-slot:actions>
             <a href="{{ route('loans.contribute') }}" class="btn btn-success"><i class="bi bi-piggy-bank-fill me-1"></i> Contribute</a>
             <a href="{{ route('loans.apply') }}" class="btn btn-primary"><i class="bi bi-file-earmark-plus me-1"></i> Apply for Loan</a>
+            <a href="{{ route('loans.buyout') }}" class="btn btn-warning"><i class="bi bi-bank2 me-1"></i> Buy Out Bank Loan</a>
         </x-slot:actions>
     </x-page-header>
 

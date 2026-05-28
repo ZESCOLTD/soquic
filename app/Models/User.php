@@ -12,12 +12,13 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'is_admin',
-        'employee_no',
-        'monthly_salary',
+        'name', 'firstname', 'middlename', 'lastname',
+        'email', 'password',
+        'is_admin', 'is_super', 'employee_no', 'monthly_salary',
+        'nrc', 'dob', 'sex', 'mobile_no',
+        'bu_code', 'cc_code', 'bu_name', 'cc_name',
+        'directorate', 'division', 'location', 'functional_section', 'station',
+        'position', 'job_code', 'job_title', 'grade', 'contract_type',
     ];
 
     protected $appends = ['contribution_balance'];
@@ -30,6 +31,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_admin' => 'boolean',
+        'is_super' => 'boolean',
     ];
 
     public function contributions()
@@ -44,7 +46,12 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return (bool) $this->is_admin;
+        return (bool) ($this->is_admin || $this->is_super);
+    }
+
+    public function isSuper(): bool
+    {
+        return (bool) $this->is_super;
     }
 
     public function getContributionBalanceAttribute(): string

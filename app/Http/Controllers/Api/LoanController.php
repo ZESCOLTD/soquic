@@ -49,6 +49,25 @@ class LoanController extends Controller
         }
     }
 
+    public function buyout(Request $request, LoanService $service)
+    {
+        $data = $request->validate([
+            'external_lender'         => 'required|string|max:120',
+            'external_account_number' => 'required|string|max:60',
+            'external_balance'        => 'required|numeric|min:1',
+            'external_rate'           => 'sometimes|nullable|numeric|min:0|max:100',
+            'term_months'             => 'required|integer|min:1',
+            'settlement_letter_path'  => 'sometimes|nullable|string|max:255',
+        ]);
+
+        try {
+            $loan = $service->applyForBuyout($request->user(), $data);
+            return response()->json(['data' => $loan], 201);
+        } catch (InvalidArgumentException|RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
     public function repay(Request $request, Loan $loan, LoanService $service)
     {
         abort_unless($loan->user_id === $request->user()->id, 403);

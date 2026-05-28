@@ -12,18 +12,18 @@ class DemoLoanDataSeeder extends Seeder
 {
     public function run(LoanService $service): void
     {
-        // Admin user
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
-            [
-                'name' => 'Fund Admin',
-                'password' => Hash::make('password'),
-                'is_admin' => true,
-                'employee_no' => 'EMP-0001',
+        // Admin is seeded by UserSeeder; just make sure it exists for demo data.
+        $admin = User::where('email', 'admin@example.com')->first();
+        if (! $admin) {
+            $admin = User::create([
+                'name'           => 'Fund Admin',
+                'email'          => 'admin@example.com',
+                'password'       => Hash::make('password'),
+                'is_admin'       => true,
+                'employee_no'    => 'EMP-0001',
                 'monthly_salary' => 5000,
-            ]
-        );
-        $admin->update(['is_admin' => true]);
+            ]);
+        }
 
         // Make John Receiver (id=1) an employee with contributions + an active loan
         $employee = User::find(1);

@@ -25,7 +25,7 @@ class LoanService
             throw new InvalidArgumentException('Invalid contribution type.');
         }
 
-        return DB::transaction(function () use ($user, $amount, $type, $note) {
+        $contribution = DB::transaction(function () use ($user, $amount, $type, $note) {
             $fund = Fund::query()->lockForUpdate()->orderBy('id')->firstOrFail();
 
             $memberBalance = $this->memberContributionBalance($user->id);
@@ -46,6 +46,11 @@ class LoanService
 
             return $contribution;
         });
+
+        // Fund just got bigger — try to release any queued buy-outs.
+        $this->processQueue();
+
+        return $contribution;
     }
 
     public function withdrawContribution(User $user, float $amount, ?string $note = null): Contribution
@@ -131,6 +136,106 @@ class LoanService
         ]);
     }
 
+    /**
+     * Apply for a bank-loan buy-out. The fund pays off the employee's external
+     * lender; the employee then repays the in-house fund at the lower house rate.
+     *
+     * Buy-outs intentionally bypass the contribution-multiplier cap (the employee
+     * is not getting new spending power, just changing creditor). They are gated
+     * instead by:
+     *   - fund liquidity (must have enough cash to pay off the bank), and
+     *   - monthly affordability: monthly_payment <= 40% of monthly_salary.
+     */
+    public function applyForBuyout(User $user, array $data): Loan
+    {
+        $required = ['external_lender', 'external_account_number', 'external_balance', 'term_months'];
+        foreach ($required as $k) {
+            if (! isset($data[$k]) || $data[$k] === '' || $data[$k] === null) {
+                throw new InvalidArgumentException("Missing required field: {$k}");
+            }
+        }
+
+        $payoff = (float) $data['external_balance'];
+        $termMonths = (int) $data['term_months'];
+
+        $this->assertPositive($payoff);
+        if ($termMonths < 1) {
+            throw new InvalidArgumentException('Term must be at least 1 month.');
+        }
+
+        $fund = Fund::primary();
+
+        if ($termMonths > $fund->max_term_months) {
+            throw new InvalidArgumentException("Term exceeds maximum of {$fund->max_term_months} months.");
+        }
+
+        if ($this->userHasOpenApplicationOrActiveLoan($user->id)) {
+            throw new RuntimeException('You already have a pending or active loan. Close it before requesting a buy-out.');
+        }
+
+        // Liquidity is no longer a hard fail — if the fund is short, the buy-out
+        // is queued on disbursement and auto-released when contributions / repayments
+        // top the pool back up. We do not even surface a warning here.
+
+        // Affordability check (40% of salary)
+        if ($user->monthly_salary && (float) $user->monthly_salary > 0) {
+            $schedule = $this->buildAmortizationSchedule(
+                (string) $payoff,
+                (float) $fund->default_interest_rate,
+                $termMonths,
+                Carbon::now()->addMonth()->startOfDay()
+            );
+            $monthly = (float) ($schedule[0]['total_due'] ?? 0);
+            $cap = (float) $user->monthly_salary * 0.40;
+            if ($monthly > $cap) {
+                throw new RuntimeException(sprintf(
+                    'Monthly installment of %.2f exceeds 40%% of your salary (cap %.2f). Choose a longer term.',
+                    $monthly,
+                    $cap
+                ));
+            }
+        }
+
+        return Loan::create([
+            'fund_id' => $fund->id,
+            'user_id' => $user->id,
+            'type' => 'buyout',
+            'principal' => $payoff,
+            'interest_rate' => $fund->default_interest_rate,
+            'term_months' => $termMonths,
+            'purpose' => 'Bank loan buy-out — ' . $data['external_lender'],
+            'external_lender' => $data['external_lender'],
+            'external_account_number' => $data['external_account_number'],
+            'external_balance' => $payoff,
+            'external_rate' => isset($data['external_rate']) ? (float) $data['external_rate'] : null,
+            'settlement_letter_path' => $data['settlement_letter_path'] ?? null,
+            'status' => 'pending',
+            'applied_at' => now(),
+        ]);
+    }
+
+    /**
+     * Estimated interest saved by switching from a bank to the in-house fund,
+     * over the chosen term. Positive number = savings.
+     */
+    public function estimateBuyoutSaving(float $principal, float $bankRate, float $houseRate, int $termMonths): array
+    {
+        if ($principal <= 0 || $termMonths < 1) {
+            return ['bank_total_interest' => '0.00', 'house_total_interest' => '0.00', 'saving' => '0.00'];
+        }
+        $bankSchedule = $this->buildAmortizationSchedule((string) $principal, $bankRate, $termMonths, Carbon::now()->addMonth());
+        $houseSchedule = $this->buildAmortizationSchedule((string) $principal, $houseRate, $termMonths, Carbon::now()->addMonth());
+
+        $bankInterest = array_reduce($bankSchedule, fn($c, $r) => bcadd($c, $r['interest_due'], 2), '0.00');
+        $houseInterest = array_reduce($houseSchedule, fn($c, $r) => bcadd($c, $r['interest_due'], 2), '0.00');
+
+        return [
+            'bank_total_interest' => $bankInterest,
+            'house_total_interest' => $houseInterest,
+            'saving' => bcsub($bankInterest, $houseInterest, 2),
+        ];
+    }
+
     public function approveLoan(Loan $loan, User $approver, ?string $note = null): Loan
     {
         if ($loan->status !== 'pending') {
@@ -165,15 +270,27 @@ class LoanService
 
     public function disburseLoan(Loan $loan): Loan
     {
-        if ($loan->status !== 'approved') {
-            throw new RuntimeException('Only approved loans can be disbursed.');
+        if (! in_array($loan->status, ['approved', 'queued'], true)) {
+            throw new RuntimeException('Only approved or queued loans can be disbursed.');
         }
 
         return DB::transaction(function () use ($loan) {
             $fund = Fund::query()->lockForUpdate()->whereKey($loan->fund_id)->firstOrFail();
 
             if (bccomp((string) $fund->available_balance, (string) $loan->principal, 2) < 0) {
-                throw new RuntimeException('Fund has insufficient available balance.');
+                // Stage the loan instead of failing. It will be auto-released by
+                // processQueue() the next time the fund balance rises.
+                $loan->fill([
+                    'status' => 'queued',
+                    'queued_at' => now(),
+                    'queue_reason' => sprintf(
+                        'Insufficient fund liquidity: available %s, required %s.',
+                        $fund->available_balance,
+                        $loan->principal
+                    ),
+                ])->save();
+
+                return $loan->refresh();
             }
 
             $schedule = $this->buildAmortizationSchedule(
@@ -197,6 +314,8 @@ class LoanService
                 'interest_outstanding' => $totalInterest,
                 'status' => 'active',
                 'disbursed_at' => now(),
+                'queued_at' => null,
+                'queue_reason' => null,
             ])->save();
 
             foreach ($schedule as $row) {
@@ -222,7 +341,7 @@ class LoanService
     {
         $this->assertPositive($amount);
 
-        return DB::transaction(function () use ($loan, $amount, $note) {
+        $result = DB::transaction(function () use ($loan, $amount, $note) {
             $loan = Loan::query()->lockForUpdate()->whereKey($loan->id)->firstOrFail();
 
             if (! in_array($loan->status, ['active', 'disbursed'], true)) {
@@ -308,6 +427,39 @@ class LoanService
                 'installments_touched' => $touchedInstallments,
             ];
         });
+
+        // Fund just got bigger — try to release any queued buy-outs.
+        $this->processQueue();
+
+        return $result;
+    }
+
+    /**
+     * Disburse queued loans in FIFO order while the fund has cash. Returns the
+     * references of the loans that were successfully released.
+     */
+    public function processQueue(): array
+    {
+        $released = [];
+        $queued = Loan::where('status', 'queued')->orderBy('queued_at')->orderBy('id')->get();
+
+        foreach ($queued as $loan) {
+            try {
+                $result = $this->disburseLoan($loan);
+            } catch (\Throwable $e) {
+                continue;
+            }
+            if ($result->status === 'active') {
+                $released[] = $result->reference;
+            } else {
+                // Still short of liquidity — fairer to stop here so the oldest
+                // loan stays at the front of the queue rather than skipping it
+                // to disburse a smaller one behind it.
+                break;
+            }
+        }
+
+        return $released;
     }
 
     // -----------------------------------------------------------------

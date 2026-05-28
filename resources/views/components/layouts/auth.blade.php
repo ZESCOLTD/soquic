@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'So Quic') }} · Sign in</title>
+    <title>{{ config('app.name', 'Staff Loan Portal') }} · Sign in</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -54,9 +54,9 @@
             <div class="auth-side">
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-4">
-                        <div class="logo">SQ</div>
+                        <div class="logo">SLP</div>
                         <div>
-                            <h5 class="mb-0">So Quic</h5>
+                            <h5 class="mb-0">Staff Loan Portal</h5>
                             <small class="opacity-75">Loan Management</small>
                         </div>
                     </div>

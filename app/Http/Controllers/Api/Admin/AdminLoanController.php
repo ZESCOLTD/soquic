@@ -24,6 +24,7 @@ class AdminLoanController extends Controller
                 'contributors' => Contribution::distinct('user_id')->count('user_id'),
                 'pending_loans' => Loan::where('status', 'pending')->count(),
                 'approved_loans' => Loan::where('status', 'approved')->count(),
+                'queued_loans' => Loan::where('status', 'queued')->count(),
                 'active_loans' => Loan::whereIn('status', ['active', 'disbursed'])->count(),
                 'closed_loans' => Loan::where('status', 'closed')->count(),
             ],
@@ -52,8 +53,18 @@ class AdminLoanController extends Controller
     public function pending()
     {
         return response()->json([
-            'pending' => Loan::with('user')->where('status', 'pending')->latest()->get(),
+            'pending'  => Loan::with('user')->where('status', 'pending')->latest()->get(),
             'approved' => Loan::with('user')->where('status', 'approved')->latest()->get(),
+            'queued'   => Loan::with('user')->where('status', 'queued')->orderBy('queued_at')->get(),
+        ]);
+    }
+
+    public function processQueue(LoanService $service)
+    {
+        $released = $service->processQueue();
+        return response()->json([
+            'released' => $released,
+            'remaining_queued' => Loan::where('status', 'queued')->count(),
         ]);
     }
 

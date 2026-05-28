@@ -1,9 +1,12 @@
 <div>
     <x-page-header title="Fund Overview" subtitle="Health of the employee revolving loan fund." icon="bi-bank2">
         <x-slot:actions>
-            <a href="{{ route('loans.admin.applications') }}" class="btn btn-warning">
+            <a href="{{ route('loans.admin.applications') }}" class="btn btn-warning" data-tour="admin-review-btn">
                 <i class="bi bi-inbox-fill me-1"></i> Review Applications
-                <span class="badge bg-dark ms-1">{{ $stats['pending_loans'] + $stats['approved_loans'] }}</span>
+                <span class="badge bg-dark ms-1">{{ $stats['pending_loans'] + $stats['approved_loans'] + $stats['queued_loans'] }}</span>
+                @if ($stats['queued_loans'])
+                    <span class="badge bg-danger ms-1" title="Buy-outs waiting on fund liquidity">{{ $stats['queued_loans'] }} queued</span>
+                @endif
             </a>
             <a href="{{ route('loans.admin.all') }}" class="btn btn-outline-primary"><i class="bi bi-list-ul me-1"></i> All Loans</a>
         </x-slot:actions>
@@ -32,10 +35,11 @@
             ['Contributors', $stats['contributors'], 'bi-person-check-fill', 'text-success'],
             ['Pending', $stats['pending_loans'], 'bi-hourglass-split', 'text-warning'],
             ['Approved', $stats['approved_loans'], 'bi-check2-square', 'text-info'],
+            ['Queued', $stats['queued_loans'], 'bi-pause-circle-fill', 'text-danger'],
             ['Active', $stats['active_loans'], 'bi-activity', 'text-primary'],
             ['Closed', $stats['closed_loans'], 'bi-check-circle-fill', 'text-dark'],
         ] as $row)
-            <div class="col-md-2 col-6">
+            <div class="col-md-2 col-6" @if($row[0] === 'Queued') data-tour="admin-queued-tile" @endif>
                 <div class="card text-center h-100">
                     <div class="card-body py-3">
                         <i class="bi {{ $row[2] }} {{ $row[3] }} fs-3"></i>

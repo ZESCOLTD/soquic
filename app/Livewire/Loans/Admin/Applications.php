@@ -39,10 +39,24 @@ class Applications extends Component
     {
         $loan = Loan::findOrFail($loanId);
         try {
-            $service->disburseLoan($loan);
-            session()->flash('success', "Loan {$loan->reference} disbursed.");
+            $result = $service->disburseLoan($loan);
+            if ($result->status === 'queued') {
+                session()->flash('error', "Loan {$loan->reference} could not be disbursed yet — fund liquidity is insufficient. It has been queued and will auto-release when funds become available.");
+            } else {
+                session()->flash('success', "Loan {$loan->reference} disbursed.");
+            }
         } catch (\Throwable $e) {
             session()->flash('error', $e->getMessage());
+        }
+    }
+
+    public function processQueue(LoanService $service): void
+    {
+        $released = $service->processQueue();
+        if (empty($released)) {
+            session()->flash('error', 'No queued loans could be released — fund is still short.');
+        } else {
+            session()->flash('success', count($released) . ' queued loan(s) released: ' . implode(', ', $released));
         }
     }
 
@@ -50,10 +64,12 @@ class Applications extends Component
     {
         $pending = Loan::with('user')->where('status', 'pending')->latest()->get();
         $approved = Loan::with('user')->where('status', 'approved')->latest()->get();
+        $queued = Loan::with('user')->where('status', 'queued')->orderBy('queued_at')->get();
 
         return view('livewire.loans.admin.applications', [
             'pending' => $pending,
             'approved' => $approved,
+            'queued' => $queued,
         ]);
     }
 }

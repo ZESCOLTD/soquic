@@ -93,6 +93,9 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        // The `oracle_phris` connection (and any other Oracle connections) live
+        // in config/oracle.php and are auto-merged by yajra/laravel-oci8.
+
     ],
 
     /*
